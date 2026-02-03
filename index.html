@@ -31,7 +31,7 @@
     }
     .btnRow{
       position:relative;
-      height:64px;
+      height:90px;   /* mobile-friendly */
       margin-top:8px;
     }
     button{
@@ -41,20 +41,23 @@
       border-radius:12px;
       cursor:pointer;
       user-select:none;
+      transition: transform 120ms ease, filter 120ms ease;
     }
     #yes{
       background:#ff4d6d;
       color:white;
       position:relative;
       z-index:2;
+      transform: scale(1);
     }
     #no{
       background:#d7d7d7;
       position:absolute;
       left:200px;
-      top:6px;
+      top:12px;
       z-index:1;
       touch-action:none;
+      transform: scale(1);
     }
     #photo{
       display:none;
@@ -86,13 +89,20 @@
         opacity: 1;
       }
     }
+
+    /* “NO kļuva par YES” vizuālais stils */
+    .fakeYes {
+      background:#ff4d6d !important;
+      color:white !important;
+      filter: brightness(1.05);
+    }
   </style>
 </head>
 <body>
 
 <div id="confetti"></div>
 
-<div class="card" id="card">
+<div class="card">
   <h1>Will you be my Valentine? 💖</h1>
   <img class="cute" src="cute.png" alt="cute" />
 
@@ -111,13 +121,16 @@
   const arena = document.getElementById("arena");
   const confettiLayer = document.getElementById("confetti");
 
+  let noIsFakeYes = false;
+  let cooldown = false;
+
   function moveNoButton(){
     const arenaRect = arena.getBoundingClientRect();
     const btnRect = noBtn.getBoundingClientRect();
 
-    const pad = 6;
-    const maxX = arenaRect.width - btnRect.width - pad;
-    const maxY = arenaRect.height - btnRect.height - pad;
+    const pad = 10;
+    const maxX = Math.max(0, arenaRect.width - btnRect.width - pad);
+    const maxY = Math.max(0, arenaRect.height - btnRect.height - pad);
 
     const x = pad + Math.random() * Math.max(0, maxX - pad);
     const y = pad + Math.random() * Math.max(0, maxY - pad);
@@ -126,38 +139,42 @@
     noBtn.style.top  = y + "px";
   }
 
-  // Bēg prom gan ar peli, gan uz touch ierīcēm (pointer events)
-  noBtn.addEventListener("pointerenter", moveNoButton);
-  noBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); moveNoButton(); });
+  function growYesBriefly(){
+    yesBtn.style.transform = "scale(1.18)";
+    setTimeout(() => yesBtn.style.transform = "scale(1)", 160);
+  }
 
-  // Konfeti funkcija
-  function launchConfetti(durationMs = 1800, pieces = 120){
+  function setNoFakeYes(state){
+    noIsFakeYes = state;
+    if (state){
+      noBtn.classList.add("fakeYes");
+      noBtn.textContent = "Yes 💕";
+    } else {
+      noBtn.classList.remove("fakeYes");
+      noBtn.textContent = "No 🙃";
+    }
+  }
+
+  // Konfeti
+  function launchConfetti(durationMs = 1600){
     const start = Date.now();
 
     function spawnPiece(){
       const p = document.createElement("div");
       p.className = "confetti";
-
-      // pozīcija pa X
       p.style.left = (Math.random() * 100) + "vw";
 
-      // “gabaliņa” izmēri
       const w = 6 + Math.random() * 10;
       const h = 8 + Math.random() * 14;
       p.style.width = w + "px";
       p.style.height = h + "px";
 
-      // krāsas (bright)
       const colors = ["#ff4d6d","#ffd166","#06d6a0","#118ab2","#9b5de5","#ff9f1c"];
       p.style.background = colors[(Math.random()*colors.length)|0];
 
-      // animācijas ilgums un “sānvējš”
       const fallTime = 900 + Math.random() * 1200;
       p.style.animationDuration = fallTime + "ms";
       p.style.top = "-20px";
-
-      // neliels horizontāls dreifs ar CSS translate, imitējam ar left + animāciju “pa taisno”
-      // vienkāršākais: random sākuma X un viss krīt lejā
 
       confettiLayer.appendChild(p);
       setTimeout(() => p.remove(), fallTime + 200);
@@ -167,16 +184,59 @@
       for(let i=0;i<6;i++) spawnPiece();
       if (Date.now() - start > durationMs){
         clearInterval(interval);
-        // papildus “fināla blīkšķis”
-        for(let i=0;i<pieces;i++) spawnPiece();
+        for(let i=0;i<120;i++) spawnPiece();
       }
     }, 80);
   }
 
-  yesBtn.addEventListener("click", () => {
+  function acceptYes(){
     photo.style.display = "block";
     launchConfetti();
+  }
+
+  // YES klikšķis
+  yesBtn.addEventListener("click", acceptYes);
+
+  // NO poga: bēg + reizēm pārvēršas par YES, kad pietuvojies
+  noBtn.addEventListener("pointerenter", () => {
+    if (!cooldown){
+      // ~30% iespēja uz brīdi pārvērsties par "Yes"
+      if (!noIsFakeYes && Math.random() < 0.30){
+        setNoFakeYes(true);
+        cooldown = true;
+
+        // pēc īsa brīža atpakaļ uz NO
+        setTimeout(() => {
+          setNoFakeYes(false);
+          cooldown = false;
+        }, 650);
+      }
+    }
+
+    // ja šobrīd nav "fake yes", tad bēg
+    if (!noIsFakeYes) moveNoButton();
   });
+
+  // Ja mēģina uzspiest NO (touch vai click) → YES kļūst lielāks + NO aizbēg
+  noBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+
+    // Ja tieši tajā brīdī "NO" ir pārvērties par "YES", pieņem YES 😈
+    if (noIsFakeYes){
+      acceptYes();
+      return;
+    }
+
+    growYesBriefly();
+    moveNoButton();
+
+    // Mobile: viegla vibrācija, ja pieejama
+    if (navigator.vibrate) navigator.vibrate(40);
+  });
+
+  // Starta pozīcija (ja layout mainās)
+  window.addEventListener("load", moveNoButton);
+  window.addEventListener("resize", moveNoButton);
 </script>
 
 </body>
