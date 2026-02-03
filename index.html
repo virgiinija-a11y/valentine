@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Will you be my Valentine?</title>
+  <style>
+    body{
+      font-family: 'Comic Sans MS', cursive;
+      background: linear-gradient(135deg, #ffdde1, #ee9ca7);
+      height: 100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      margin:0;
+      overflow:hidden;
+    }
+    .card{
+      background:white;
+      padding:28px 26px 22px;
+      border-radius:20px;
+      text-align:center;
+      box-shadow:0 10px 25px rgba(0,0,0,.2);
+      position:relative;
+      width:320px;
+    }
+    .cute{
+      width:150px;
+      margin:12px 0 18px;
+      user-select:none;
+    }
+    .btnRow{
+      position:relative;
+      height:64px;
+      margin-top:8px;
+    }
+    button{
+      padding:10px 18px;
+      font-size:18px;
+      border:none;
+      border-radius:12px;
+      cursor:pointer;
+      user-select:none;
+    }
+    #yes{
+      background:#ff4d6d;
+      color:white;
+      position:relative;
+      z-index:2;
+    }
+    #no{
+      background:#d7d7d7;
+      position:absolute;
+      left:200px;
+      top:6px;
+      z-index:1;
+      touch-action:none;
+    }
+    #photo{
+      display:none;
+      margin-top:16px;
+      width:100%;
+      border-radius:14px;
+    }
+
+    /* Konfeti slānis */
+    #confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 9999;
+    }
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 16px;
+      opacity: 0.95;
+      transform: translateY(-20px) rotate(0deg);
+      border-radius: 3px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(110vh) rotate(720deg);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="confetti"></div>
+
+<div class="card" id="card">
+  <h1>Will you be my Valentine? 💖</h1>
+  <img class="cute" src="cute.png" alt="cute" />
+
+  <div class="btnRow" id="arena">
+    <button id="yes">Yes 💕</button>
+    <button id="no">No 🙃</button>
+  </div>
+
+  <img id="photo" src="Girts.png" alt="us" />
+</div>
+
+<script>
+  const noBtn = document.getElementById("no");
+  const yesBtn = document.getElementById("yes");
+  const photo = document.getElementById("photo");
+  const arena = document.getElementById("arena");
+  const confettiLayer = document.getElementById("confetti");
+
+  function moveNoButton(){
+    const arenaRect = arena.getBoundingClientRect();
+    const btnRect = noBtn.getBoundingClientRect();
+
+    const pad = 6;
+    const maxX = arenaRect.width - btnRect.width - pad;
+    const maxY = arenaRect.height - btnRect.height - pad;
+
+    const x = pad + Math.random() * Math.max(0, maxX - pad);
+    const y = pad + Math.random() * Math.max(0, maxY - pad);
+
+    noBtn.style.left = x + "px";
+    noBtn.style.top  = y + "px";
+  }
+
+  // Bēg prom gan ar peli, gan uz touch ierīcēm (pointer events)
+  noBtn.addEventListener("pointerenter", moveNoButton);
+  noBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); moveNoButton(); });
+
+  // Konfeti funkcija
+  function launchConfetti(durationMs = 1800, pieces = 120){
+    const start = Date.now();
+
+    function spawnPiece(){
+      const p = document.createElement("div");
+      p.className = "confetti";
+
+      // pozīcija pa X
+      p.style.left = (Math.random() * 100) + "vw";
+
+      // “gabaliņa” izmēri
+      const w = 6 + Math.random() * 10;
+      const h = 8 + Math.random() * 14;
+      p.style.width = w + "px";
+      p.style.height = h + "px";
+
+      // krāsas (bright)
+      const colors = ["#ff4d6d","#ffd166","#06d6a0","#118ab2","#9b5de5","#ff9f1c"];
+      p.style.background = colors[(Math.random()*colors.length)|0];
+
+      // animācijas ilgums un “sānvējš”
+      const fallTime = 900 + Math.random() * 1200;
+      p.style.animationDuration = fallTime + "ms";
+      p.style.top = "-20px";
+
+      // neliels horizontāls dreifs ar CSS translate, imitējam ar left + animāciju “pa taisno”
+      // vienkāršākais: random sākuma X un viss krīt lejā
+
+      confettiLayer.appendChild(p);
+      setTimeout(() => p.remove(), fallTime + 200);
+    }
+
+    const interval = setInterval(() => {
+      for(let i=0;i<6;i++) spawnPiece();
+      if (Date.now() - start > durationMs){
+        clearInterval(interval);
+        // papildus “fināla blīkšķis”
+        for(let i=0;i<pieces;i++) spawnPiece();
+      }
+    }, 80);
+  }
+
+  yesBtn.addEventListener("click", () => {
+    photo.style.display = "block";
+    launchConfetti();
+  });
+</script>
+
+</body>
+</html>
